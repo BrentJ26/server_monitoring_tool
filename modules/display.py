@@ -19,7 +19,7 @@ class display:
                                   [[0, self.size[0] - 1], (0, self.size[1] - 1), "─"]
                                 ]
         
-        self.intersections = [["ld", "┌"], ["rd", "┐"], ["lu", "└"], ["ru", "┘"], ["l", "├"], ["r", "┤"], ["u", "┬"], ["d", "┴"], ["center", "┼"]]
+        self.intersections = {("ud"): "│", ("lr"): "─", ("dr"): "┌", ("dl"): "┐", ("ur"): "└", ("ul"): "┘", ("udr"): "├", ("udl"): "┤", ("dlr"): "┬", ("ulr"): "┴", ("udlr"): "┼"}
         self.borderIntersections=[]#leave blank for now, will be filled in by updateBuffer
         pass
     
@@ -33,7 +33,7 @@ class display:
         # verify given cell is border
         async def isBorder(x,y):
             async def matches(spec, value):
-
+                ###border spec types:
                 if spec == -1: #whole line
                     return True
                 if isinstance(spec, list): #range
@@ -42,23 +42,66 @@ class display:
                     if value in spec:
                         return True               
                 return spec == value #int #TODO: add error handling
-              
             for _x, _y, _char in self.borderConstraints:
                 if await matches(_x, x) and await matches(_y, y):
                     return [True, _char]
             return [False, " "]
+        
+        async def getBorderChar(x, y):
+            border = ""
+            #print(self.buffer[y+1][x][2])
+            if self.buffer[y][x][2]=="border":
+                try:
+                    if self.buffer[y-1][x][2] == "border" and y >= 1 : border+="u" #up
+                except IndexError:
+                    pass
+                try:
+                    if self.buffer[y+1][x][2] == "border": border+="d" #down
+                except IndexError:
+                    pass
+                try:
+                    if self.buffer[y][x-1][2] == "border" and x >= 1: border+="l" #left
+                except IndexError:
+                    pass
+                try:
+                    if self.buffer[y][x+1][2] == "border": border+="r" #right
+                except IndexError:
+                    pass
+                
+                ###print(f"border: {border}")
+                ###print(f"char: {self.intersections}")
+                try:
+                    return self.intersections[border]
+                except KeyError:
+                    if "u" in border or "d" in border:
+                        return "│"
+                    if "l" in border or "r" in border:
+                        return "─"
+
+                    return "#" 
+            ###border character selection
+            
+            return " "
+            
         # applies character to cell that corosponds to a given character 
         for x in range(self.size[0]):
             for y in range(self.size[1]):
                 _val = await isBorder(x, y)
-        
+                ##Just for astetics, this will be used to animate the border drawing on startup
                 if _val[0]:
-                    self.buffer[y][x][1]=_val[1]
                     self.buffer[y][x][2]="border"
+                    await asyncio.sleep(0.001)
+        
+        x, y = 0, 0         
+        for x in range(self.size[0]):
+            for y in range(self.size[1]):            
+                _char = await getBorderChar(x, y)
+                self.buffer[y][x][1]=_char             
 
     async def draw(self, stdscr):
         for y in range(self.size[1]):
             for x in range(self.size[0]):
+                await asyncio.sleep(0.001)
                 #print(self.buffer[y][x][1])
                 try:
                     stdscr.addch(y, x, self.buffer[y][x][1])
