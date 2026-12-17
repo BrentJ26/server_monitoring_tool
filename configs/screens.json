@@ -1,0 +1,16 @@
+{
+    "0":{
+        "0":{
+        "name": "test",
+        "command": "echo \"Test 1\" :)"
+        },
+        "1":{
+        "name": "test1",
+        "command": "echo \"Test 2\" :)"
+         }
+    },
+    "1":{
+        "name": "test1",
+        "command": "echo \"Test 3\" :)"
+    }
+}
